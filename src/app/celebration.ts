@@ -3,18 +3,12 @@ import {
   ElementRef,
   OnDestroy,
   afterNextRender,
+  computed,
+  inject,
   output,
   viewChild,
 } from '@angular/core';
-
-/** Cheers shown when the whole list is done. One is picked at random each time. */
-export const CHEERS: { emoji: string; title: string; text: string }[] = [
-  { emoji: '🎉', title: 'Shopping complete!', text: 'Everything is in the basket. Nice work!' },
-  { emoji: '🏆', title: 'Shopping champion!', text: 'Not a single item forgotten.' },
-  { emoji: '🛒', title: 'Basket full!', text: 'Time to head to the checkout.' },
-  { emoji: '🥳', title: 'You did it!', text: 'The whole list – done and dusted.' },
-  { emoji: '⭐', title: 'Superstar shopper!', text: 'That was quick. Treat yourself!' },
-];
+import { I18nService } from './i18n';
 
 const CONFETTI_COLOURS = ['#7c5cff', '#ff5c8a', '#ffb547', '#34d399', '#38bdf8', '#f472b6'];
 const CONFETTI_COUNT = 90;
@@ -49,7 +43,11 @@ function randomBetween(min: number, max: number): number {
 export class Celebration implements OnDestroy {
   readonly closed = output<void>();
 
-  protected readonly cheer = CHEERS[Math.floor(Math.random() * CHEERS.length)];
+  protected readonly t = inject(I18nService).t;
+
+  /** A random cheer, chosen once; shown in the selected language (texts are in `i18n.ts`). */
+  private readonly cheerIndex = Math.floor(Math.random() * this.t().cheers.length);
+  protected readonly cheer = computed(() => this.t().cheers[this.cheerIndex]);
 
   protected readonly confetti: ConfettiPiece[] = Array.from({ length: CONFETTI_COUNT }, () => ({
     left: randomBetween(0, 100),
