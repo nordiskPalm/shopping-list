@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { AUTO_CLOSE_MS, CHEERS, Celebration } from './celebration';
+import { AUTO_CLOSE_MS, Celebration } from './celebration';
+import { TRANSLATIONS } from './i18n';
 
 describe('Celebration', () => {
   afterEach(() => vi.useRealTimers());
@@ -16,7 +17,8 @@ describe('Celebration', () => {
   it('shows one of the cheers and confetti', () => {
     const { el } = create();
     const title = el.querySelector('h2')?.textContent;
-    expect(CHEERS.map((c) => c.title)).toContain(title);
+    const allTitles = Object.values(TRANSLATIONS).flatMap((t) => t.cheers.map((c) => c.title));
+    expect(allTitles).toContain(title);
     expect(el.querySelectorAll('.piece').length).toBeGreaterThan(0);
   });
 

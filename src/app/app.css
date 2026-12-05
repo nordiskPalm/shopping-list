@@ -16,7 +16,36 @@ main {
   margin-bottom: 16px;
 }
 
+.hero-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.lang-toggle {
+  align-self: flex-start;
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.lang-toggle button {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.lang-toggle button.active {
+  color: white;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+
 .logo {
+  flex-shrink: 0;
   font-size: 2.4rem;
   width: 64px;
   height: 64px;

@@ -1,17 +1,31 @@
 <main>
   <header class="hero">
     <div class="logo" aria-hidden="true">🛒</div>
-    <div>
-      <h1>Shopping List</h1>
+    <div class="hero-text">
+      <h1>{{ t().title }}</h1>
       <p class="subtitle">
         @if (allDone()) {
-          🎉 All done – time to go home!
+          {{ t().allDone }}
         } @else if (total()) {
-          {{ list.doneCount() }} of {{ total() }} in the basket
+          {{ t().progress(list.doneCount(), total()) }}
         } @else {
-          What do we need today?
+          {{ t().emptyPrompt }}
         }
       </p>
+    </div>
+    <div class="lang-toggle" role="group" [attr.aria-label]="t().languageLabel">
+      @for (lang of languages; track lang.code) {
+        <button
+          type="button"
+          [class.active]="i18n.language() === lang.code"
+          [attr.aria-pressed]="i18n.language() === lang.code"
+          [attr.lang]="lang.code"
+          [title]="lang.label"
+          (click)="i18n.setLanguage(lang.code)"
+        >
+          <span aria-hidden="true">{{ lang.flag }}</span> {{ lang.code.toUpperCase() }}
+        </button>
+      }
     </div>
   </header>
 
@@ -21,7 +35,7 @@
     </div>
   }
 
-  <nav class="store-bar" aria-label="Choose store">
+  <nav class="store-bar" [attr.aria-label]="t().chooseStore">
     <button
       class="store-chip"
       type="button"
@@ -29,7 +43,7 @@
       [attr.aria-pressed]="!list.activeStore()"
       (click)="list.selectStore(null)"
     >
-      📋 Standard
+      📋 {{ t().standard }}
     </button>
     @for (store of list.stores(); track store.id) {
       <button
@@ -42,14 +56,14 @@
         🏪 {{ store.name }}
       </button>
     }
-    <button class="store-chip add-chip" type="button" (click)="startNewStore()">＋ New store</button>
+    <button class="store-chip add-chip" type="button" (click)="startNewStore()">＋ {{ t().newStore }}</button>
   </nav>
 
   <form class="card add-card" (ngSubmit)="add()">
     <input
       class="name-input"
       name="name"
-      placeholder="Add an item, e.g. Bananas"
+      [placeholder]="t().itemPlaceholder"
       autocomplete="off"
       [ngModel]="newName()"
       (ngModelChange)="newName.set($event)"
@@ -61,28 +75,28 @@
           type="number"
           min="0.1"
           step="any"
-          aria-label="Amount"
+          [attr.aria-label]="t().amount"
           [ngModel]="newAmount()"
           (ngModelChange)="newAmount.set($event)"
         />
-        <select name="unit" aria-label="Unit" [ngModel]="newUnit()" (ngModelChange)="newUnit.set($event)">
+        <select name="unit" [attr.aria-label]="t().unit" [ngModel]="newUnit()" (ngModelChange)="newUnit.set($event)">
           @for (u of units; track u) {
-            <option [value]="u">{{ u || 'pcs' }}</option>
+            <option [value]="u">{{ i18n.unitLabel(u) }}</option>
           }
         </select>
       </div>
       <select
         class="category-select"
         name="category"
-        aria-label="Category"
+        [attr.aria-label]="t().category"
         [ngModel]="newCategory()"
         (ngModelChange)="newCategory.set($event)"
       >
         @for (c of list.categoryOrder(); track c) {
-          <option [value]="c">{{ emoji(c) }} {{ c }}</option>
+          <option [value]="c">{{ emoji(c) }} {{ i18n.categoryLabel(c) }}</option>
         }
       </select>
-      <button class="primary" type="submit" [disabled]="!newName().trim()">＋ Add</button>
+      <button class="primary" type="submit" [disabled]="!newName().trim()">＋ {{ t().add }}</button>
     </div>
   </form>
 
@@ -103,9 +117,9 @@
         >
           <span class="group-emoji">{{ emoji(group.category) }}</span>
           <span class="group-title">
-            {{ group.category }}
+            {{ i18n.categoryLabel(group.category) }}
             @if (isComplete(group)) {
-              <span class="complete-note">✓ All in the basket</span>
+              <span class="complete-note">{{ t().allInBasket }}</span>
             }
           </span>
           <span class="count">{{ group.items.length }}</span>
@@ -124,11 +138,11 @@
                 <span class="item-name">{{ item.name }}</span>
               </label>
               <div class="stepper">
-                <button class="round" (click)="list.stepAmount(item.id, -1)" aria-label="Less">−</button>
-                <span class="amount">{{ item.amount }}{{ item.unit ? ' ' + item.unit : '' }}</span>
-                <button class="round" (click)="list.stepAmount(item.id, 1)" aria-label="More">+</button>
+                <button class="round" (click)="list.stepAmount(item.id, -1)" [attr.aria-label]="t().less">−</button>
+                <span class="amount">{{ item.amount }}{{ item.unit ? ' ' + i18n.unitLabel(item.unit) : '' }}</span>
+                <button class="round" (click)="list.stepAmount(item.id, 1)" [attr.aria-label]="t().more">+</button>
               </div>
-              <button class="ghost" (click)="list.removeItem(item.id)" aria-label="Remove item">✕</button>
+              <button class="ghost" (click)="list.removeItem(item.id)" [attr.aria-label]="t().removeItem">✕</button>
             </li>
           }
         </ul>
@@ -137,35 +151,35 @@
   } @empty {
     <div class="empty">
       <div class="empty-emoji" aria-hidden="true">🥕</div>
-      <p>Your list is empty.<br />Add something above to get started!</p>
+      <p>{{ t().emptyList }}<br />{{ t().emptyListHint }}</p>
     </div>
   }
 
   @if (list.doneCount() > 0) {
-    <button class="pill" (click)="list.clearDone()">🧹 Clear checked items ({{ list.doneCount() }})</button>
+    <button class="pill" (click)="list.clearDone()">🧹 {{ t().clearChecked(list.doneCount()) }}</button>
   }
 
   <details class="card order-panel" [open]="panelOpen()" (toggle)="panelOpen.set($any($event.target).open)">
-    <summary>🗂️ Categories &amp; stores</summary>
+    <summary>🗂️ {{ t().categoriesAndStores }}</summary>
 
     <h3 class="panel-heading">
-      Category order
-      <span class="order-for">{{ list.activeStore() ? '🏪 ' + list.activeStore()!.name : '📋 Standard' }}</span>
+      {{ t().categoryOrder }}
+      <span class="order-for">{{ list.activeStore() ? '🏪 ' + list.activeStore()!.name : '📋 ' + t().standard }}</span>
     </h3>
     <p class="hint">
-      Drag ⠿ to choose the order categories are shown in.
+      {{ t().dragHint }}
       @if (list.activeStore()) {
-        Changes are saved to this store automatically.
+        {{ t().storeAutoSave }}
       }
     </p>
 
     <ol cdkDropList class="category-list" (cdkDropListDropped)="dropCategory($event)">
       @for (c of list.categoryOrder(); track c) {
         <li cdkDrag cdkDragLockAxis="y" class="category-row" [style.--hue]="hue(c)">
-          <span class="drag-handle" cdkDragHandle aria-label="Drag to reorder">⠿</span>
-          <span class="category-name">{{ emoji(c) }} {{ c }}</span>
+          <span class="drag-handle" cdkDragHandle [attr.aria-label]="t().dragToReorder">⠿</span>
+          <span class="category-name">{{ emoji(c) }} {{ i18n.categoryLabel(c) }}</span>
           @if (c !== fallbackCategory) {
-            <button class="ghost" (click)="removeCategory(c)" aria-label="Remove category">✕</button>
+            <button class="ghost" (click)="removeCategory(c)" [attr.aria-label]="t().removeCategory">✕</button>
           }
           <div *cdkDragPlaceholder class="drag-placeholder"></div>
         </li>
@@ -176,20 +190,19 @@
       <input
         class="grow"
         name="categoryName"
-        placeholder="New category, e.g. Spices"
+        [placeholder]="t().newCategoryPlaceholder"
         autocomplete="off"
         [ngModel]="newCategoryName()"
         (ngModelChange)="newCategoryName.set($event)"
       />
-      <button class="primary" type="submit" [disabled]="!newCategoryName().trim()">＋ Add</button>
+      <button class="primary" type="submit" [disabled]="!newCategoryName().trim()">＋ {{ t().add }}</button>
     </form>
 
-    <button class="pill" (click)="list.resetOrder()">↺ Reset to default order</button>
+    <button class="pill" (click)="list.resetOrder()">↺ {{ t().resetOrder }}</button>
 
-    <h3 class="panel-heading">My stores</h3>
+    <h3 class="panel-heading">{{ t().myStores }}</h3>
     <p class="hint">
-      Save the category order above as a store – e.g. the way you walk through your local
-      supermarket. Then switch between stores with the buttons at the top.
+      {{ t().storesHint }}
     </p>
 
     @if (list.stores().length) {
@@ -199,11 +212,11 @@
             <button class="store-select" type="button" (click)="list.selectStore(store.id)">
               🏪 {{ store.name }}
               @if (list.activeStoreId() === store.id) {
-                <span class="in-use">in use</span>
+                <span class="in-use">{{ t().inUse }}</span>
               }
             </button>
-            <button class="ghost" type="button" (click)="renameStore(store.id, store.name)" aria-label="Rename store">✏️</button>
-            <button class="ghost" type="button" (click)="deleteStore(store.id, store.name)" aria-label="Delete store">✕</button>
+            <button class="ghost" type="button" (click)="renameStore(store.id, store.name)" [attr.aria-label]="t().renameStore">✏️</button>
+            <button class="ghost" type="button" (click)="deleteStore(store.id, store.name)" [attr.aria-label]="t().deleteStore">✕</button>
           </li>
         }
       </ul>
@@ -214,15 +227,15 @@
         #storeNameInput
         class="grow"
         name="storeName"
-        placeholder="Store name, e.g. City Market"
+        [placeholder]="t().storeNamePlaceholder"
         autocomplete="off"
         [ngModel]="newStoreName()"
-        (ngModelChange)="newStoreName.set($event); storeError.set('')"
+        (ngModelChange)="newStoreName.set($event); duplicateStoreName.set(null)"
       />
-      <button class="primary" type="submit" [disabled]="!newStoreName().trim()">💾 Save store</button>
+      <button class="primary" type="submit" [disabled]="!newStoreName().trim()">💾 {{ t().saveStore }}</button>
     </form>
-    @if (storeError()) {
-      <p class="error" role="alert">{{ storeError() }}</p>
+    @if (duplicateStoreName()) {
+      <p class="error" role="alert">{{ t().storeExists(duplicateStoreName()!) }}</p>
     }
   </details>
 </main>
