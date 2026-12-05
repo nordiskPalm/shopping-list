@@ -65,6 +65,19 @@ Then open <http://localhost:4200>. The page reloads automatically when you chang
 | `npm test`       | Run the unit tests ([Vitest](https://vitest.dev))    |
 | `npm run build`  | Build a production version into `dist/shopping-list` |
 
+## Development workflow
+
+| Branch        | Purpose                                                         |
+| ------------- | --------------------------------------------------------------- |
+| `production`  | The stable, released version. Protected – changes only via PR.  |
+| `main`        | Where new work comes together. Protected – changes only via PR. |
+| `feature/…`, `fix/…`, `docs/…` | Short-lived branches for one change each.      |
+
+1. Create a branch from `main`, make the change, and open a pull request into `main`.
+2. GitHub Actions runs the tests and a production build on every pull request – it must pass before merging.
+3. **Releases:** open a pull request from `main` into `production` ("Release vX.Y.Z"). After merging, the version is tagged and published on the [Releases](https://github.com/nordiskPalm/shopping-list/releases) page.
+4. **Hotfixes** for the released version branch off `production`, are merged back into `production`, and then into `main`.
+
 ## Project structure
 
 ```
