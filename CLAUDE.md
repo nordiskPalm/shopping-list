@@ -41,5 +41,10 @@ Always run tests and the build after a change.
 - UI text is in English.
 
 ## Git
+- **Never commit directly to `main`.** `main` only changes by merging a pull request.
+- **Always work on a feature branch.** Before making any change, check the current branch (`git branch --show-current`). If it is `main`, first update it (`git switch main && git pull`) and create a new branch from it. Use descriptive names with a prefix: `feature/…` for new functionality, `fix/…` for bug fixes, `docs/…` for documentation-only changes.
+- Keep one topic per branch; don't mix unrelated changes into an existing feature branch.
+- **Always merge into `main` through a pull request** (`gh pr create --base main`). Never merge or push to `main` locally. Describe what changed, how it works, and how it was tested in the PR body.
+- After a PR is merged, switch back to `main` and pull before starting the next branch.
 - Only commit or push when the user asks. End commit messages with the Co-Authored-By line.
 - `gh` is installed and authenticated; `gh auth setup-git` has been run, so `git push` works over HTTPS.
