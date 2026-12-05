@@ -29,7 +29,8 @@ Built with [Angular](https://angular.dev) 22. Everything runs in the browser and
 
 ### Look and feel
 - Each category gets its own colour and emoji.
-- Progress bar showing how much is in the basket – with a 🎉 when everything is done.
+- Progress bar showing how much is in the basket.
+- **A celebration** 🎉 when you check off the last item: confetti and a random cheer. Close it with the button, by clicking outside it or pressing Escape – or it closes by itself after a few seconds.
 - Automatic **dark mode** that follows your system setting.
 - Works on phones and desktops, and respects the "reduce motion" accessibility setting.
 
@@ -71,7 +72,9 @@ src/
     ├── app.ts                       The main component (form state, collapsing categories)
     ├── app.html                     The page layout
     ├── app.css                      Styling for the page
-    └── app.spec.ts                  Tests for the page
+    ├── celebration.ts/.html/.css    The confetti "list completed" overlay
+    ├── app.spec.ts                  Tests for the page
+    └── celebration.spec.ts          Tests for the celebration
 ```
 
 ### Customising

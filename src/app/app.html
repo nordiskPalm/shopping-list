@@ -226,3 +226,7 @@
     }
   </details>
 </main>
+
+@if (celebrating()) {
+  <app-celebration (closed)="celebrating.set(false)" />
+}

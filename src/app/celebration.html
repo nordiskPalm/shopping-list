@@ -1,0 +1,23 @@
+<div class="backdrop" (click)="close()"></div>
+
+<div class="confetti" aria-hidden="true">
+  @for (piece of confetti; track $index) {
+    <span
+      class="piece"
+      [class.round]="piece.round"
+      [style.left.%]="piece.left"
+      [style.background]="piece.colour"
+      [style.animation-delay.s]="piece.delay"
+      [style.animation-duration.s]="piece.duration"
+      [style.--drift.px]="piece.drift"
+      [style.--spin.deg]="piece.spin"
+    ></span>
+  }
+</div>
+
+<div class="card" role="alertdialog" aria-modal="true" aria-labelledby="cheer-title" aria-describedby="cheer-text">
+  <div class="emoji" aria-hidden="true">{{ cheer.emoji }}</div>
+  <h2 id="cheer-title">{{ cheer.title }}</h2>
+  <p id="cheer-text">{{ cheer.text }}</p>
+  <button #closeButton class="yay" type="button" (click)="close()">Yay! 🙌</button>
+</div>
