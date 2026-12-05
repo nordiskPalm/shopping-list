@@ -1,27 +1,109 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Category, DEFAULT_CATEGORIES } from './models';
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDragHandle,
+  CdkDragPlaceholder,
+  CdkDropList,
+} from '@angular/cdk/drag-drop';
+import {
+  Category,
+  CategoryGroup,
+  FALLBACK_CATEGORY,
+  UNITS,
+  Unit,
+  categoryEmoji,
+  categoryHue,
+} from './models';
 import { ShoppingListService } from './shopping-list.service';
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule],
+  imports: [FormsModule, CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App {
   protected readonly list = inject(ShoppingListService);
-  protected readonly categories = DEFAULT_CATEGORIES;
+  protected readonly fallbackCategory = FALLBACK_CATEGORY;
+  protected readonly units = UNITS;
+  protected readonly emoji = categoryEmoji;
+  protected readonly hue = categoryHue;
 
   protected readonly newName = signal('');
-  protected readonly newCategory = signal<Category>('Fruit');
+  protected readonly newAmount = signal(1);
+  protected readonly newUnit = signal<Unit>('');
+  protected readonly newCategory = signal<Category>(this.list.categoryOrder()[0]);
+  protected readonly newCategoryName = signal('');
 
-  protected add(): void {
-    this.list.addItem(this.newName(), this.newCategory());
-    this.newName.set('');
+  protected readonly total = computed(() => this.list.items().length);
+  protected readonly progress = computed(() =>
+    this.total() ? Math.round((this.list.doneCount() / this.total()) * 100) : 0,
+  );
+  protected readonly allDone = computed(() => this.total() > 0 && this.progress() === 100);
+
+  /** Completed categories the user has opened again to double-check. */
+  private readonly reopened = signal<ReadonlySet<Category>>(new Set());
+
+  constructor() {
+    // Once a category is no longer complete, forget that it was reopened,
+    // so it collapses again automatically the next time it is completed.
+    effect(() => {
+      const incomplete = new Set(
+        this.list.groupedItems().filter((g) => !this.isComplete(g)).map((g) => g.category),
+      );
+      const current = untracked(this.reopened);
+      if ([...current].some((c) => incomplete.has(c))) {
+        this.reopened.set(new Set([...current].filter((c) => !incomplete.has(c))));
+      }
+    });
   }
 
-  protected showFirst(category: string): void {
-    if (category) this.list.setFirstCategory(category as Category);
+  protected isComplete(group: CategoryGroup): boolean {
+    return group.items.every((i) => i.done);
+  }
+
+  protected isCollapsed(group: CategoryGroup): boolean {
+    return this.isComplete(group) && !this.reopened().has(group.category);
+  }
+
+  protected toggleGroup(group: CategoryGroup): void {
+    if (!this.isComplete(group)) return;
+    const next = new Set(this.reopened());
+    if (next.has(group.category)) next.delete(group.category);
+    else next.add(group.category);
+    this.reopened.set(next);
+  }
+
+  protected add(): void {
+    this.list.addItem(this.newName(), this.newCategory(), Number(this.newAmount()), this.newUnit());
+    this.newName.set('');
+    this.newAmount.set(1);
+    this.newUnit.set('');
+  }
+
+  protected addCategory(): void {
+    const category = this.list.addCategory(this.newCategoryName());
+    if (category) {
+      this.newCategory.set(category); // pre-select it in the "add item" form
+      this.newCategoryName.set('');
+    }
+  }
+
+  protected removeCategory(category: Category): void {
+    const count = this.list.items().filter((i) => i.category === category).length;
+    if (
+      count > 0 &&
+      !confirm(`Remove "${category}"? Its ${count} item(s) will be moved to "${FALLBACK_CATEGORY}".`)
+    ) {
+      return;
+    }
+    this.list.removeCategory(category);
+    if (this.newCategory() === category) this.newCategory.set(FALLBACK_CATEGORY);
+  }
+
+  protected dropCategory(event: CdkDragDrop<Category[]>): void {
+    this.list.reorderCategory(event.previousIndex, event.currentIndex);
   }
 }
