@@ -1,59 +1,78 @@
-# ShoppingList
+# 🛒 Shopping List
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.7.
+A colourful, simple shopping list that keeps your items organised by category — so you can walk through the shop in the order that suits you.
 
-## Development server
+Built with [Angular](https://angular.dev) 22. Everything runs in the browser and your list is saved locally, so no account or server is needed.
 
-To start a local development server, run:
+## Features
 
-```bash
-ng serve
-```
+### Items
+- **Add items** with a name, an **amount** and a **unit** (pcs, g, kg, ml, l or pack).
+- **Adjust amounts** with the − / + buttons. The step size fits the unit: 1 for pieces and packs, 100 for g and ml, 0.5 for kg and l.
+- **No duplicates** – adding an item that is already on the list (same name, category and unit) increases its amount instead.
+- **Check items off** as they go in the basket. Checked items are crossed out but stay in place.
+- Items in each category are **sorted A–Z** (upper/lower case doesn't matter).
+- **Clear checked items** with one click when you're done.
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+### Categories
+- Items are **grouped by category**: Fruit 🍎, Vegetables 🥦, Dairy 🧀, Meat & Fish 🍗, Bakery 🥖, Frozen 🧊, Drinks 🥤 and Other 🛍️.
+- **Drag and drop** categories to choose the order they are shown in – for example, matching the layout of your favourite store.
+- **Create your own categories** (e.g. "Spices") and remove ones you don't need. Items in a removed category are moved to *Other*, which always exists.
+- **Completed categories collapse** automatically when every item is checked off. Click the header to open it again and double-check. It reopens by itself if you add a new item or uncheck one.
 
-## Code scaffolding
+### Look and feel
+- Each category gets its own colour and emoji.
+- Progress bar showing how much is in the basket – with a 🎉 when everything is done.
+- Automatic **dark mode** that follows your system setting.
+- Works on phones and desktops, and respects the "reduce motion" accessibility setting.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+### Saved automatically
+Your items and category order are stored in the browser's `localStorage`, so they are still there after a reload. The list is stored per browser – it is not synced between devices.
 
-```bash
-ng generate component component-name
-```
+## Getting started
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+You need [Node.js](https://nodejs.org) (with npm) installed.
 
 ```bash
-ng test
+git clone https://github.com/nordiskPalm/shopping-list.git
+cd shopping-list
+npm install
+npm start
 ```
 
-## Running end-to-end tests
+Then open <http://localhost:4200>. The page reloads automatically when you change the code.
 
-For end-to-end (e2e) testing, run:
+## Other commands
 
-```bash
-ng e2e
+| Command          | What it does                                         |
+| ---------------- | ---------------------------------------------------- |
+| `npm start`      | Start the development server                         |
+| `npm test`       | Run the unit tests ([Vitest](https://vitest.dev))    |
+| `npm run build`  | Build a production version into `dist/shopping-list` |
+
+## Project structure
+
+```
+src/
+├── index.html                       Page shell (title, font)
+├── styles.css                       Global colours, background, dark mode
+└── app/
+    ├── models.ts                    Item & category types, default categories, units, emojis, colours
+    ├── shopping-list.service.ts     All list logic: add/remove/check items, amounts,
+    │                                categories, ordering, saving to localStorage
+    ├── shopping-list.service.spec.ts  Tests for the service
+    ├── app.ts                       The main component (form state, collapsing categories)
+    ├── app.html                     The page layout
+    ├── app.css                      Styling for the page
+    └── app.spec.ts                  Tests for the page
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+### Customising
+- **Default categories, emojis and units** are defined in `src/app/models.ts`.
+- **Colours** (light and dark mode) are CSS variables at the top of `src/styles.css`.
 
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Built with
+- [Angular 22](https://angular.dev) with standalone components and signals
+- [Angular CDK](https://material.angular.dev/cdk/drag-drop/overview) for drag and drop
+- [Vitest](https://vitest.dev) for unit tests
+- [Nunito](https://fonts.google.com/specimen/Nunito) font from Google Fonts
