@@ -1,0 +1,44 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repository.
+
+## Project
+A client-side shopping list web app (Angular 22, standalone components, signals, zoneless). Items have a name, amount, unit and category; the list is grouped by category in a user-chosen order. No backend — all state lives in the browser's `localStorage`. See `README.md` for the user-facing feature list.
+
+The owner is new to web development and building this as a first app with Claude: explain changes in plain language, keep code simple and well commented, and don't over-engineer.
+
+Repo: https://github.com/nordiskPalm/shopping-list (private), branch `main`.
+
+## Commands
+- `npm start` — dev server at http://localhost:4200
+- `npx ng test --watch=false` — run all unit tests once (Vitest via `@angular/build:unit-test`). Plain `npm test` starts watch mode.
+- `npm run build` — production build to `dist/shopping-list`; should finish with no warnings.
+
+Always run tests and the build after a change.
+
+## Architecture
+- `src/app/models.ts` — types and constants: `Category` (plain string, users can create their own), `DEFAULT_CATEGORIES`, `FALLBACK_CATEGORY` (`'Other'`, always exists, can't be removed), `UNITS`, `amountStep()`, `categoryEmoji()`, `categoryHue()`.
+- `src/app/shopping-list.service.ts` — **all list logic and state**. Signals `items` and `categoryOrder` (the full list of categories, in display order); `groupedItems` computed. Two `effect()`s persist to localStorage keys `shopping-list.items` / `shopping-list.order`. `normalizeItems()` / `normalizeOrder()` repair older or malformed saved data — keep them backward compatible when changing the model.
+- `src/app/app.ts` / `app.html` / `app.css` — single root component. Holds form state, drag-and-drop handler, and the collapse state for completed categories (`reopened` set, cleared by an effect when a category becomes incomplete again). This state is UI-only and not persisted.
+- `src/styles.css` — global CSS variables (light + dark mode via `prefers-color-scheme`), font, background.
+
+## Behaviour rules (intended, keep them)
+- Items within a category are sorted A–Z, case-insensitive. Checked items stay in place (they are **not** moved to the bottom).
+- Adding an item with the same name (case-insensitive), category and unit as an unchecked item increases its amount instead of adding a duplicate.
+- Amount steps: 1 for pcs/pack, 100 for g/ml, 0.5 for kg/l; amount can't drop below the minimum (remove with ✕ instead).
+- Removing a category moves its items to `Other`.
+- Category order is changed only by drag and drop (Angular CDK `cdkDropList`); "Reset" puts built-ins in default order and custom categories last.
+- A category whose items are all checked collapses automatically; clicking its header reopens it. Collapsed content is `inert` so it can't be tabbed into.
+
+## Conventions
+- Use signals (`signal`, `computed`, `effect`) and the `@if` / `@for` control flow; bind forms with `[ngModel]` + `(ngModelChange)` to signals.
+- Put logic in the service and test it in `shopping-list.service.spec.ts`; UI behaviour tests go in `app.spec.ts`. Tests clear `localStorage` in `beforeEach`.
+- Wrap all `localStorage` access in try/catch (see `load` / `save` in the service).
+- Use CSS variables from `styles.css` for colours so dark mode keeps working; category colours come from the `--hue` custom property.
+- Respect `prefers-reduced-motion` for any new animation.
+- The `anyComponentStyle` budget in `angular.json` was raised to 8 kB warning / 16 kB error for `app.css`.
+- UI text is in English.
+
+## Git
+- Only commit or push when the user asks. End commit messages with the Co-Authored-By line.
+- `gh` is installed and authenticated; `gh auth setup-git` has been run, so `git push` works over HTTPS.
