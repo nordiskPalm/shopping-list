@@ -27,6 +27,13 @@ Built with [Angular](https://angular.dev) 22. Everything runs in the browser and
 - Rename (✏️) or delete (✕) stores under *Categories & stores*. Deleting a store never touches your items or categories.
 - New categories show up at the end in every store; removed categories disappear from every store.
 
+### Language
+- Switch between **English 🇬🇧 and Swedish 🇸🇪** with the toggle in the header. Your choice is remembered; on the first visit the browser's language is used.
+- Buttons, headings, messages, built-in category names (e.g. *Fruit* → *Frukt*) and units (*pcs* → *st*) are translated.
+- **What you type is never translated** – item names, your own categories and store names are shown exactly as you wrote them.
+- Items are sorted using the selected language's alphabet (in Swedish, *å ä ö* come after *z*).
+- Typing a built-in category name in either language (e.g. "Frukt") uses the existing category instead of creating a duplicate.
+
 ### Look and feel
 - Each category gets its own colour and emoji.
 - Progress bar showing how much is in the basket.
@@ -35,7 +42,7 @@ Built with [Angular](https://angular.dev) 22. Everything runs in the browser and
 - Works on phones and desktops, and respects the "reduce motion" accessibility setting.
 
 ### Saved automatically
-Your items, category order, stores and selected store are stored in the browser's `localStorage`, so they are still there after a reload. The list is stored per browser – it is not synced between devices.
+Your items, category order, stores, selected store and language are stored in the browser's `localStorage`, so they are still there after a reload. The list is stored per browser – it is not synced between devices.
 
 ## Getting started
 
@@ -65,6 +72,7 @@ src/
 ├── index.html                       Page shell (title, font)
 ├── styles.css                       Global colours, background, dark mode
 └── app/
+    ├── i18n.ts                      English & Swedish texts and the language service
     ├── models.ts                    Item, category & store types, default categories, units, emojis, colours
     ├── shopping-list.service.ts     All list logic: add/remove/check items, amounts,
     │                                categories, ordering, stores, saving to localStorage
@@ -74,11 +82,13 @@ src/
     ├── app.css                      Styling for the page
     ├── celebration.ts/.html/.css    The confetti "list completed" overlay
     ├── app.spec.ts                  Tests for the page
-    └── celebration.spec.ts          Tests for the celebration
+    ├── celebration.spec.ts          Tests for the celebration
+    └── i18n.spec.ts                 Tests for translations
 ```
 
 ### Customising
 - **Default categories, emojis and units** are defined in `src/app/models.ts`.
+- **Texts and translations** are in `src/app/i18n.ts` – one dictionary per language.
 - **Colours** (light and dark mode) are CSS variables at the top of `src/styles.css`.
 
 ## Built with

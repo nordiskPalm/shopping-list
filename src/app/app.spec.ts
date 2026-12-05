@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { ShoppingListService } from './shopping-list.service';
+import { I18nService } from './i18n';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -124,5 +125,62 @@ describe('App', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('.subtitle')?.textContent).not.toContain(
       'All done',
     );
+  });
+
+  it('the language toggle translates the app but never item names, own categories or stores', async () => {
+    const fixture = TestBed.createComponent(App);
+    const list = TestBed.inject(ShoppingListService);
+    const el = fixture.nativeElement as HTMLElement;
+
+    list.addItem('Milk', 'Dairy', 2);
+    list.addCategory('Spices');
+    list.addItem('Pepper', 'Spices', 1, 'pack');
+    list.addStore('City Market');
+    await fixture.whenStable();
+
+    const svButton = [...el.querySelectorAll<HTMLButtonElement>('.lang-toggle button')].find(
+      (b) => b.textContent?.includes('SV'),
+    )!;
+    svButton.click();
+    await fixture.whenStable();
+
+    const text = el.textContent ?? '';
+    expect(el.querySelector('h1')?.textContent).toContain('Inköpslista');
+    expect(text).toContain('Mejeri'); // built-in category translated
+    expect(el.querySelector('select[name="unit"]')?.textContent).toContain('st'); // unit translated
+    expect(text).toContain('1 förp');
+    expect(text).toContain('Milk'); // item names are never translated
+    expect(text).toContain('Pepper');
+    expect(text).toContain('Spices'); // own categories are never translated
+    expect(text).toContain('City Market'); // store names are never translated
+    expect(svButton.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('sorts items by the Swedish alphabet in Swedish (å ä ö after z)', async () => {
+    const list = TestBed.inject(ShoppingListService);
+    const i18n = TestBed.inject(I18nService);
+    ['Äpple', 'Zucchini', 'Apelsin'].forEach((n) => list.addItem(n, 'Fruit'));
+
+    i18n.setLanguage('sv');
+    expect(list.groupedItems()[0].items.map((i) => i.name)).toEqual(['Apelsin', 'Zucchini', 'Äpple']);
+    i18n.setLanguage('en');
+    expect(list.groupedItems()[0].items.map((i) => i.name)).toEqual(['Apelsin', 'Äpple', 'Zucchini']);
+  });
+
+  it('typing a built-in category name in Swedish does not create a duplicate', async () => {
+    const fixture = TestBed.createComponent(App);
+    const list = TestBed.inject(ShoppingListService);
+    const before = list.categoryOrder().length;
+    const el = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+
+    const input = el.querySelector<HTMLInputElement>('input[name="categoryName"]')!;
+    input.value = 'Frukt';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    (input.form!.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    await fixture.whenStable();
+
+    expect(list.categoryOrder().length).toBe(before);
   });
 });
