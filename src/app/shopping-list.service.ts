@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { moveItemInArray } from '@angular/cdk/drag-drop';
 import {
   Category,
@@ -11,6 +11,7 @@ import {
   Unit,
   amountStep,
 } from './models';
+import { I18nService } from './i18n';
 
 export const ITEMS_KEY = 'shopping-list.items';
 export const ORDER_KEY = 'shopping-list.order';
@@ -81,6 +82,8 @@ function applyStoreOrder(storeOrder: Category[], allCategories: Category[]): Cat
 
 @Injectable({ providedIn: 'root' })
 export class ShoppingListService {
+  private readonly i18n = inject(I18nService);
+
   readonly items = signal<ShoppingItem[]>(normalizeItems(load(ITEMS_KEY, [])));
 
   /**
@@ -111,12 +114,14 @@ export class ShoppingListService {
   /** Items grouped by category, following the user's chosen category order. */
   readonly groupedItems = computed<CategoryGroup[]>(() => {
     const items = this.items();
+    const language = this.i18n.language();
     return this.categoryOrder()
       .map((category) => ({
         category,
         items: items
           .filter((i) => i.category === category)
-          .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })),
+          // Sort by the selected language's alphabet (in Swedish, å ä ö come after z).
+          .sort((a, b) => a.name.localeCompare(b.name, language, { sensitivity: 'base' })),
       }))
       .filter((group) => group.items.length > 0);
   });

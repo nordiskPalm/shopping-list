@@ -27,6 +27,7 @@ import {
 } from './models';
 import { ShoppingListService } from './shopping-list.service';
 import { Celebration } from './celebration';
+import { I18nService, LANGUAGES } from './i18n';
 
 @Component({
   selector: 'app-root',
@@ -36,6 +37,10 @@ import { Celebration } from './celebration';
 })
 export class App {
   protected readonly list = inject(ShoppingListService);
+  protected readonly i18n = inject(I18nService);
+  /** Shortcut for templates: `t().someText` is the text in the selected language. */
+  protected readonly t = this.i18n.t;
+  protected readonly languages = LANGUAGES;
   protected readonly fallbackCategory = FALLBACK_CATEGORY;
   protected readonly units = UNITS;
   protected readonly emoji = categoryEmoji;
@@ -50,7 +55,8 @@ export class App {
   /** Whether the "Categories & stores" panel is open. */
   protected readonly panelOpen = signal(false);
   protected readonly newStoreName = signal('');
-  protected readonly storeError = signal('');
+  /** Set to the name the user tried when a store with that name already exists. */
+  protected readonly duplicateStoreName = signal<string | null>(null);
   private readonly storeNameInput = viewChild<ElementRef<HTMLInputElement>>('storeNameInput');
 
   protected readonly total = computed(() => this.list.items().length);
@@ -116,7 +122,9 @@ export class App {
   }
 
   protected addCategory(): void {
-    const category = this.list.addCategory(this.newCategoryName());
+    // Typing a built-in category's name in any language (e.g. "Frukt") means that category.
+    const name = this.newCategoryName();
+    const category = this.list.addCategory(this.i18n.builtInCategoryFor(name) ?? name);
     if (category) {
       this.newCategory.set(category); // pre-select it in the "add item" form
       this.newCategoryName.set('');
@@ -127,7 +135,13 @@ export class App {
     const count = this.list.items().filter((i) => i.category === category).length;
     if (
       count > 0 &&
-      !confirm(`Remove "${category}"? Its ${count} item(s) will be moved to "${FALLBACK_CATEGORY}".`)
+      !confirm(
+        this.t().confirmRemoveCategory(
+          this.i18n.categoryLabel(category),
+          count,
+          this.i18n.categoryLabel(FALLBACK_CATEGORY),
+        ),
+      )
     ) {
       return;
     }
@@ -152,22 +166,22 @@ export class App {
     if (!name) return;
     if (this.list.addStore(name)) {
       this.newStoreName.set('');
-      this.storeError.set('');
+      this.duplicateStoreName.set(null);
     } else {
-      this.storeError.set(`You already have a store called "${name}".`);
+      this.duplicateStoreName.set(name);
     }
   }
 
   protected renameStore(id: string, currentName: string): void {
-    const name = prompt('New name for the store:', currentName);
+    const name = prompt(this.t().renameStorePrompt, currentName);
     if (name === null || name.trim() === currentName) return;
     if (!this.list.renameStore(id, name)) {
-      alert(name.trim() ? `You already have a store called "${name.trim()}".` : 'The name cannot be empty.');
+      alert(name.trim() ? this.t().storeExists(name.trim()) : this.t().nameEmpty);
     }
   }
 
   protected deleteStore(id: string, name: string): void {
-    if (confirm(`Delete the store "${name}"? Your items and categories are not affected.`)) {
+    if (confirm(this.t().confirmDeleteStore(name))) {
       this.list.deleteStore(id);
     }
   }
