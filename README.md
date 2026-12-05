@@ -75,8 +75,8 @@ Then open <http://localhost:4200>. The page reloads automatically when you chang
 
 1. Create a branch from `main`, make the change, and open a pull request into `main`.
 2. GitHub Actions runs the tests and a production build on every pull request – it must pass before merging.
-3. **Releases:** open a pull request from `main` into `production` ("Release vX.Y.Z"). After merging, the version is tagged and published on the [Releases](https://github.com/nordiskPalm/shopping-list/releases) page.
-4. **Hotfixes** for the released version branch off `production`, are merged back into `production`, and then into `main`.
+3. **Releases:** bump the version in `package.json` on `main`, then open a pull request from `main` into `production` ("Release vX.Y.Z"). When it's merged, a GitHub Actions workflow **automatically** tests and builds the app, tags the version and publishes it with release notes on the [Releases](https://github.com/nordiskPalm/shopping-list/releases) page.
+4. **Hotfixes** for the released version branch off `production` (including a patch version bump), are merged back into `production` – which releases them automatically – and then into `main`.
 
 ## Project structure
 
