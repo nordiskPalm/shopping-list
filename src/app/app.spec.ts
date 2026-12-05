@@ -47,4 +47,31 @@ describe('App', () => {
     await fixture.whenStable();
     expect(fruit().classList).toContain('collapsed');
   });
+
+  it('switches category order with the store buttons', async () => {
+    const fixture = TestBed.createComponent(App);
+    const list = TestBed.inject(ShoppingListService);
+    const el = fixture.nativeElement as HTMLElement;
+    const firstGroup = () => el.querySelector('section.group h2')?.textContent ?? '';
+    const chip = (text: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('.store-chip')].find((b) =>
+        b.textContent?.includes(text),
+      )!;
+
+    list.addItem('Apple', 'Fruit');
+    list.addItem('Milk', 'Dairy');
+    list.addStore('Dairy First');
+    list.reorderCategory(list.categoryOrder().indexOf('Dairy'), 0);
+    await fixture.whenStable();
+    expect(firstGroup()).toContain('Dairy');
+
+    chip('Standard').click();
+    await fixture.whenStable();
+    expect(firstGroup()).toContain('Fruit');
+    expect(chip('Standard').classList).toContain('active');
+
+    chip('Dairy First').click();
+    await fixture.whenStable();
+    expect(firstGroup()).toContain('Dairy');
+  });
 });

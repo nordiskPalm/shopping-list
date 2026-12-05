@@ -20,6 +20,13 @@ Built with [Angular](https://angular.dev) 22. Everything runs in the browser and
 - **Create your own categories** (e.g. "Spices") and remove ones you don't need. Items in a removed category are moved to *Other*, which always exists.
 - **Completed categories collapse** automatically when every item is checked off. Click the header to open it again and double-check. It reopens by itself if you add a new item or uncheck one.
 
+### Stores
+- **Save store layouts** – arrange the categories the way you walk through a shop, then save that order as a store (e.g. "City Market").
+- **Switch stores** with the buttons at the top of the page. The list is instantly re-sorted to match that store.
+- While a store is selected, dragging categories **updates that store automatically**. *📋 Standard* is the order used when no store is selected.
+- Rename (✏️) or delete (✕) stores under *Categories & stores*. Deleting a store never touches your items or categories.
+- New categories show up at the end in every store; removed categories disappear from every store.
+
 ### Look and feel
 - Each category gets its own colour and emoji.
 - Progress bar showing how much is in the basket – with a 🎉 when everything is done.
@@ -27,7 +34,7 @@ Built with [Angular](https://angular.dev) 22. Everything runs in the browser and
 - Works on phones and desktops, and respects the "reduce motion" accessibility setting.
 
 ### Saved automatically
-Your items and category order are stored in the browser's `localStorage`, so they are still there after a reload. The list is stored per browser – it is not synced between devices.
+Your items, category order, stores and selected store are stored in the browser's `localStorage`, so they are still there after a reload. The list is stored per browser – it is not synced between devices.
 
 ## Getting started
 
@@ -57,9 +64,9 @@ src/
 ├── index.html                       Page shell (title, font)
 ├── styles.css                       Global colours, background, dark mode
 └── app/
-    ├── models.ts                    Item & category types, default categories, units, emojis, colours
+    ├── models.ts                    Item, category & store types, default categories, units, emojis, colours
     ├── shopping-list.service.ts     All list logic: add/remove/check items, amounts,
-    │                                categories, ordering, saving to localStorage
+    │                                categories, ordering, stores, saving to localStorage
     ├── shopping-list.service.spec.ts  Tests for the service
     ├── app.ts                       The main component (form state, collapsing categories)
     ├── app.html                     The page layout

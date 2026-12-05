@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   CdkDrag,
@@ -36,6 +45,12 @@ export class App {
   protected readonly newUnit = signal<Unit>('');
   protected readonly newCategory = signal<Category>(this.list.categoryOrder()[0]);
   protected readonly newCategoryName = signal('');
+
+  /** Whether the "Categories & stores" panel is open. */
+  protected readonly panelOpen = signal(false);
+  protected readonly newStoreName = signal('');
+  protected readonly storeError = signal('');
+  private readonly storeNameInput = viewChild<ElementRef<HTMLInputElement>>('storeNameInput');
 
   protected readonly total = computed(() => this.list.items().length);
   protected readonly progress = computed(() =>
@@ -105,5 +120,38 @@ export class App {
 
   protected dropCategory(event: CdkDragDrop<Category[]>): void {
     this.list.reorderCategory(event.previousIndex, event.currentIndex);
+  }
+
+  // ---------- Stores ----------
+
+  /** Open the panel and jump to the "new store" field. */
+  protected startNewStore(): void {
+    this.panelOpen.set(true);
+    setTimeout(() => this.storeNameInput()?.nativeElement.focus());
+  }
+
+  protected addStore(): void {
+    const name = this.newStoreName().trim();
+    if (!name) return;
+    if (this.list.addStore(name)) {
+      this.newStoreName.set('');
+      this.storeError.set('');
+    } else {
+      this.storeError.set(`You already have a store called "${name}".`);
+    }
+  }
+
+  protected renameStore(id: string, currentName: string): void {
+    const name = prompt('New name for the store:', currentName);
+    if (name === null || name.trim() === currentName) return;
+    if (!this.list.renameStore(id, name)) {
+      alert(name.trim() ? `You already have a store called "${name.trim()}".` : 'The name cannot be empty.');
+    }
+  }
+
+  protected deleteStore(id: string, name: string): void {
+    if (confirm(`Delete the store "${name}"? Your items and categories are not affected.`)) {
+      this.list.deleteStore(id);
+    }
   }
 }

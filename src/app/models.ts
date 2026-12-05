@@ -57,6 +57,13 @@ export function categoryHue(category: Category): number {
   return hash;
 }
 
+/** A saved grocery store with its own category order (the way you walk through that shop). */
+export interface StoreLayout {
+  id: string;
+  name: string;
+  order: Category[];
+}
+
 export interface CategoryGroup {
   category: Category;
   items: ShoppingItem[];
