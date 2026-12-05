@@ -21,6 +21,30 @@
     </div>
   }
 
+  <nav class="store-bar" aria-label="Choose store">
+    <button
+      class="store-chip"
+      type="button"
+      [class.active]="!list.activeStore()"
+      [attr.aria-pressed]="!list.activeStore()"
+      (click)="list.selectStore(null)"
+    >
+      📋 Standard
+    </button>
+    @for (store of list.stores(); track store.id) {
+      <button
+        class="store-chip"
+        type="button"
+        [class.active]="list.activeStoreId() === store.id"
+        [attr.aria-pressed]="list.activeStoreId() === store.id"
+        (click)="list.selectStore(store.id)"
+      >
+        🏪 {{ store.name }}
+      </button>
+    }
+    <button class="store-chip add-chip" type="button" (click)="startNewStore()">＋ New store</button>
+  </nav>
+
   <form class="card add-card" (ngSubmit)="add()">
     <input
       class="name-input"
@@ -121,9 +145,19 @@
     <button class="pill" (click)="list.clearDone()">🧹 Clear checked items ({{ list.doneCount() }})</button>
   }
 
-  <details class="card order-panel">
-    <summary>🗂️ Categories</summary>
-    <p class="hint">Drag ⠿ to choose the order categories are shown in.</p>
+  <details class="card order-panel" [open]="panelOpen()" (toggle)="panelOpen.set($any($event.target).open)">
+    <summary>🗂️ Categories &amp; stores</summary>
+
+    <h3 class="panel-heading">
+      Category order
+      <span class="order-for">{{ list.activeStore() ? '🏪 ' + list.activeStore()!.name : '📋 Standard' }}</span>
+    </h3>
+    <p class="hint">
+      Drag ⠿ to choose the order categories are shown in.
+      @if (list.activeStore()) {
+        Changes are saved to this store automatically.
+      }
+    </p>
 
     <ol cdkDropList class="category-list" (cdkDropListDropped)="dropCategory($event)">
       @for (c of list.categoryOrder(); track c) {
@@ -151,5 +185,44 @@
     </form>
 
     <button class="pill" (click)="list.resetOrder()">↺ Reset to default order</button>
+
+    <h3 class="panel-heading">My stores</h3>
+    <p class="hint">
+      Save the category order above as a store – e.g. the way you walk through your local
+      supermarket. Then switch between stores with the buttons at the top.
+    </p>
+
+    @if (list.stores().length) {
+      <ul class="store-list">
+        @for (store of list.stores(); track store.id) {
+          <li class="store-row" [class.active]="list.activeStoreId() === store.id">
+            <button class="store-select" type="button" (click)="list.selectStore(store.id)">
+              🏪 {{ store.name }}
+              @if (list.activeStoreId() === store.id) {
+                <span class="in-use">in use</span>
+              }
+            </button>
+            <button class="ghost" type="button" (click)="renameStore(store.id, store.name)" aria-label="Rename store">✏️</button>
+            <button class="ghost" type="button" (click)="deleteStore(store.id, store.name)" aria-label="Delete store">✕</button>
+          </li>
+        }
+      </ul>
+    }
+
+    <form class="add-row" (ngSubmit)="addStore()">
+      <input
+        #storeNameInput
+        class="grow"
+        name="storeName"
+        placeholder="Store name, e.g. City Market"
+        autocomplete="off"
+        [ngModel]="newStoreName()"
+        (ngModelChange)="newStoreName.set($event); storeError.set('')"
+      />
+      <button class="primary" type="submit" [disabled]="!newStoreName().trim()">💾 Save store</button>
+    </form>
+    @if (storeError()) {
+      <p class="error" role="alert">{{ storeError() }}</p>
+    }
   </details>
 </main>
