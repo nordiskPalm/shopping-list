@@ -1,71 +1,155 @@
 <main>
-  <h1>Shopping List</h1>
+  <header class="hero">
+    <div class="logo" aria-hidden="true">🛒</div>
+    <div>
+      <h1>Shopping List</h1>
+      <p class="subtitle">
+        @if (allDone()) {
+          🎉 All done – time to go home!
+        } @else if (total()) {
+          {{ list.doneCount() }} of {{ total() }} in the basket
+        } @else {
+          What do we need today?
+        }
+      </p>
+    </div>
+  </header>
 
-  <form class="add-form" (ngSubmit)="add()">
+  @if (total()) {
+    <div class="progress" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-bar" [style.width.%]="progress()"></div>
+    </div>
+  }
+
+  <form class="card add-card" (ngSubmit)="add()">
     <input
+      class="name-input"
       name="name"
       placeholder="Add an item, e.g. Bananas"
       autocomplete="off"
       [ngModel]="newName()"
       (ngModelChange)="newName.set($event)"
     />
-    <select name="category" [ngModel]="newCategory()" (ngModelChange)="newCategory.set($event)">
-      @for (c of categories; track c) {
-        <option [value]="c">{{ c }}</option>
-      }
-    </select>
-    <button type="submit" [disabled]="!newName().trim()">Add</button>
+    <div class="add-row">
+      <div class="amount-field">
+        <input
+          name="amount"
+          type="number"
+          min="0.1"
+          step="any"
+          aria-label="Amount"
+          [ngModel]="newAmount()"
+          (ngModelChange)="newAmount.set($event)"
+        />
+        <select name="unit" aria-label="Unit" [ngModel]="newUnit()" (ngModelChange)="newUnit.set($event)">
+          @for (u of units; track u) {
+            <option [value]="u">{{ u || 'pcs' }}</option>
+          }
+        </select>
+      </div>
+      <select
+        class="category-select"
+        name="category"
+        aria-label="Category"
+        [ngModel]="newCategory()"
+        (ngModelChange)="newCategory.set($event)"
+      >
+        @for (c of list.categoryOrder(); track c) {
+          <option [value]="c">{{ emoji(c) }} {{ c }}</option>
+        }
+      </select>
+      <button class="primary" type="submit" [disabled]="!newName().trim()">＋ Add</button>
+    </div>
   </form>
 
   @for (group of list.groupedItems(); track group.category) {
-    <section class="group">
-      <h2>{{ group.category }} <span class="count">{{ group.items.length }}</span></h2>
-      <ul>
-        @for (item of group.items; track item.id) {
-          <li [class.done]="item.done">
-            <label>
-              <input type="checkbox" [checked]="item.done" (change)="list.toggleDone(item.id)" />
-              {{ item.name }}
-            </label>
-            <button class="icon" (click)="list.removeItem(item.id)" aria-label="Remove item">✕</button>
-          </li>
-        }
-      </ul>
+    <section
+      class="card group"
+      [class.complete]="isComplete(group)"
+      [class.collapsed]="isCollapsed(group)"
+      [style.--hue]="hue(group.category)"
+    >
+      <h2>
+        <button
+          class="group-header"
+          type="button"
+          [disabled]="!isComplete(group)"
+          [attr.aria-expanded]="!isCollapsed(group)"
+          (click)="toggleGroup(group)"
+        >
+          <span class="group-emoji">{{ emoji(group.category) }}</span>
+          <span class="group-title">
+            {{ group.category }}
+            @if (isComplete(group)) {
+              <span class="complete-note">✓ All in the basket</span>
+            }
+          </span>
+          <span class="count">{{ group.items.length }}</span>
+          @if (isComplete(group)) {
+            <span class="chevron" aria-hidden="true">▾</span>
+          }
+        </button>
+      </h2>
+      <div class="group-body" [attr.inert]="isCollapsed(group) ? '' : null">
+        <ul>
+          @for (item of group.items; track item.id) {
+            <li class="item" [class.done]="item.done">
+              <label class="check">
+                <input type="checkbox" [checked]="item.done" (change)="list.toggleDone(item.id)" />
+                <span class="checkmark" aria-hidden="true"></span>
+                <span class="item-name">{{ item.name }}</span>
+              </label>
+              <div class="stepper">
+                <button class="round" (click)="list.stepAmount(item.id, -1)" aria-label="Less">−</button>
+                <span class="amount">{{ item.amount }}{{ item.unit ? ' ' + item.unit : '' }}</span>
+                <button class="round" (click)="list.stepAmount(item.id, 1)" aria-label="More">+</button>
+              </div>
+              <button class="ghost" (click)="list.removeItem(item.id)" aria-label="Remove item">✕</button>
+            </li>
+          }
+        </ul>
+      </div>
     </section>
   } @empty {
-    <p class="empty">Your list is empty. Add something above!</p>
+    <div class="empty">
+      <div class="empty-emoji" aria-hidden="true">🥕</div>
+      <p>Your list is empty.<br />Add something above to get started!</p>
+    </div>
   }
 
   @if (list.doneCount() > 0) {
-    <button class="secondary" (click)="list.clearDone()">
-      Clear checked items ({{ list.doneCount() }})
-    </button>
+    <button class="pill" (click)="list.clearDone()">🧹 Clear checked items ({{ list.doneCount() }})</button>
   }
 
-  <details class="order-panel">
-    <summary>Category order</summary>
+  <details class="card order-panel">
+    <summary>🗂️ Categories</summary>
+    <p class="hint">Drag ⠿ to choose the order categories are shown in.</p>
 
-    <label class="show-first">
-      Show first:
-      <select #first (change)="showFirst(first.value); first.value = ''">
-        <option value="">Choose a category…</option>
-        @for (c of categories; track c) {
-          <option [value]="c">{{ c }}</option>
-        }
-      </select>
-    </label>
-
-    <ol>
-      @for (c of list.categoryOrder(); track c; let i = $index, last = $last) {
-        <li>
-          <span>{{ c }}</span>
-          <span>
-            <button class="icon" [disabled]="i === 0" (click)="list.moveCategory(c, -1)" aria-label="Move up">▲</button>
-            <button class="icon" [disabled]="last" (click)="list.moveCategory(c, 1)" aria-label="Move down">▼</button>
-          </span>
+    <ol cdkDropList class="category-list" (cdkDropListDropped)="dropCategory($event)">
+      @for (c of list.categoryOrder(); track c) {
+        <li cdkDrag cdkDragLockAxis="y" class="category-row" [style.--hue]="hue(c)">
+          <span class="drag-handle" cdkDragHandle aria-label="Drag to reorder">⠿</span>
+          <span class="category-name">{{ emoji(c) }} {{ c }}</span>
+          @if (c !== fallbackCategory) {
+            <button class="ghost" (click)="removeCategory(c)" aria-label="Remove category">✕</button>
+          }
+          <div *cdkDragPlaceholder class="drag-placeholder"></div>
         </li>
       }
     </ol>
-    <button class="secondary" (click)="list.resetOrder()">Reset to default order</button>
+
+    <form class="add-row" (ngSubmit)="addCategory()">
+      <input
+        class="grow"
+        name="categoryName"
+        placeholder="New category, e.g. Spices"
+        autocomplete="off"
+        [ngModel]="newCategoryName()"
+        (ngModelChange)="newCategoryName.set($event)"
+      />
+      <button class="primary" type="submit" [disabled]="!newCategoryName().trim()">＋ Add</button>
+    </form>
+
+    <button class="pill" (click)="list.resetOrder()">↺ Reset to default order</button>
   </details>
 </main>

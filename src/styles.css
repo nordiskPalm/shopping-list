@@ -1,1 +1,40 @@
-/* You can add global styles to this file, and also import other style files */
+/* Global colours. Light mode by default, dark mode follows the system setting. */
+:root {
+  --bg: #f4f1ff;
+  --bg-2: #ffeef3;
+  --card: #ffffff;
+  --field: #f1effa;
+  --track: #e6e2f5;
+  --text: #1e1b2e;
+  --muted: #7a7590;
+  --accent: #7c5cff;
+  --accent-2: #ff5c8a;
+  --shadow: 0 4px 24px rgba(60, 40, 120, 0.08);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15131f;
+    --bg-2: #1f1428;
+    --card: #221f30;
+    --field: #2d2940;
+    --track: #2d2940;
+    --text: #f3f1fa;
+    --muted: #a19bb8;
+    --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  background: linear-gradient(160deg, var(--bg) 0%, var(--bg-2) 100%) fixed;
+}
