@@ -45,11 +45,30 @@ Always run tests and the build after a change.
 - The `anyComponentStyle` budget in `angular.json` was raised to 8 kB warning / 16 kB error for `app.css`.
 - The UI is available in English and Swedish (see `i18n.ts`). Code, comments and commit messages are in English.
 
-## Git
-- **Never commit directly to `main`.** `main` only changes by merging a pull request.
-- **Always work on a feature branch.** Before making any change, check the current branch (`git branch --show-current`). If it is `main`, first update it (`git switch main && git pull`) and create a new branch from it. Use descriptive names with a prefix: `feature/…` for new functionality, `fix/…` for bug fixes, `docs/…` for documentation-only changes.
+## Git workflow
+Two long-lived branches, both protected by GitHub rulesets (changes only via pull request, `test-and-build` CI check must pass, no force-push, no deletion):
+- **`main`** — integration branch. All new work is merged here.
+- **`production`** — the stable, released version. **Never commit, push or merge to `production` directly**, and never base feature work on it (except hotfixes, below).
+
+Rules:
+- **Never commit directly to `main` or `production`.** They only change by merging a pull request.
+- **Always work on a feature branch created from an up-to-date `main`.** Before making any change, check the current branch (`git branch --show-current`). If it is `main` or `production`, first `git switch main && git pull` and create a new branch from `main`. Use descriptive names with a prefix: `feature/…` for new functionality, `fix/…` for bug fixes, `docs/…` for documentation-only changes.
 - Keep one topic per branch; don't mix unrelated changes into an existing feature branch.
-- **Always merge into `main` through a pull request** (`gh pr create --base main`). Never merge or push to `main` locally. Describe what changed, how it works, and how it was tested in the PR body.
+- **Always merge feature branches into `main` through a pull request** (`gh pr create --base main`). Describe what changed, how it works, and how it was tested in the PR body.
 - After a PR is merged, switch back to `main` and pull before starting the next branch.
-- Only commit or push when the user asks. End commit messages with the Co-Authored-By line.
+- Only commit, push, open PRs or create releases when the user asks. End commit messages with the Co-Authored-By line.
+
+### Releasing a new version
+1. On a branch from `main` (e.g. `fix/version-X.Y.Z`), bump the version: `npm version X.Y.Z --no-git-tag-version` → PR into `main` → merge. Use semantic versioning: patch for fixes, minor for new features, major for breaking changes.
+2. Open a PR from `main` into `production` titled "Release vX.Y.Z", listing the included PRs. Merge once CI passes.
+3. Pull `production`, tag the merge commit and create the GitHub release from it: `gh release create vX.Y.Z --target production --title "vX.Y.Z – Shopping List" --notes …`, attaching a zip of `dist/shopping-list/browser` built from that commit.
+
+### Hotfixes (urgent fix for the released version)
+1. Create `fix/…` from an up-to-date `production`; PR into `production`; merge once CI passes.
+2. Release it as a patch version (tag + GitHub release on `production`).
+3. Open a PR from `production` into `main` so the fix isn't lost in the next release.
+
+### Setup notes
 - `gh` is installed and authenticated; `gh auth setup-git` has been run, so `git push` works over HTTPS.
+- CI: `.github/workflows/ci.yml` (job `test-and-build`: `npm ci`, tests, build on Node 24) runs on PRs and pushes to `main` and `production`.
+- The repo is public. This repo's git `user.email` is the GitHub no-reply address — keep it that way so personal email addresses never appear in commits.
