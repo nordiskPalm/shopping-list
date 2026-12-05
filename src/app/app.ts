@@ -26,10 +26,11 @@ import {
   categoryHue,
 } from './models';
 import { ShoppingListService } from './shopping-list.service';
+import { Celebration } from './celebration';
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder],
+  imports: [FormsModule, CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder, Celebration],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -56,12 +57,28 @@ export class App {
   protected readonly progress = computed(() =>
     this.total() ? Math.round((this.list.doneCount() / this.total()) * 100) : 0,
   );
-  protected readonly allDone = computed(() => this.total() > 0 && this.progress() === 100);
+  // Compare the real counts (not the rounded percentage, which shows 100% at 199 of 200).
+  protected readonly allDone = computed(
+    () => this.total() > 0 && this.list.doneCount() === this.total(),
+  );
+
+  /** True while the "list completed" celebration is showing. */
+  protected readonly celebrating = signal(false);
 
   /** Completed categories the user has opened again to double-check. */
   private readonly reopened = signal<ReadonlySet<Category>>(new Set());
 
   constructor() {
+    // Celebrate when the list *becomes* complete (the last item is checked off) –
+    // not when the page is opened with an already-completed list.
+    let wasDone = this.allDone();
+    effect(() => {
+      const done = this.allDone();
+      if (done && !wasDone) this.celebrating.set(true);
+      if (!done) this.celebrating.set(false);
+      wasDone = done;
+    });
+
     // Once a category is no longer complete, forget that it was reopened,
     // so it collapses again automatically the next time it is completed.
     effect(() => {

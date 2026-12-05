@@ -74,4 +74,55 @@ describe('App', () => {
     await fixture.whenStable();
     expect(firstGroup()).toContain('Dairy');
   });
+
+  it('celebrates when the last item is checked off, and again after re-completing', async () => {
+    const fixture = TestBed.createComponent(App);
+    const list = TestBed.inject(ShoppingListService);
+    const el = fixture.nativeElement as HTMLElement;
+    const overlay = () => el.querySelector('app-celebration');
+
+    list.addItem('Apple', 'Fruit');
+    list.addItem('Milk', 'Dairy');
+    await fixture.whenStable();
+    list.toggleDone(list.items()[0].id);
+    await fixture.whenStable();
+    expect(overlay()).toBeNull(); // only half done
+
+    list.toggleDone(list.items()[1].id);
+    await fixture.whenStable();
+    expect(overlay()).not.toBeNull();
+
+    (el.querySelector('.yay') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(overlay()).toBeNull();
+
+    // Uncheck and check again -> celebrate again
+    list.toggleDone(list.items()[1].id);
+    await fixture.whenStable();
+    list.toggleDone(list.items()[1].id);
+    await fixture.whenStable();
+    expect(overlay()).not.toBeNull();
+  });
+
+  it('does not celebrate when opening an already completed list', async () => {
+    const list = TestBed.inject(ShoppingListService);
+    list.addItem('Apple', 'Fruit');
+    list.toggleDone(list.items()[0].id);
+
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-celebration')).toBeNull();
+  });
+
+  it('does not count 199 of 200 as done', async () => {
+    const list = TestBed.inject(ShoppingListService);
+    for (let n = 0; n < 200; n++) list.addItem(`Item ${n}`, 'Other');
+    list.items().slice(1).forEach((i) => list.toggleDone(i.id));
+
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.subtitle')?.textContent).not.toContain(
+      'All done',
+    );
+  });
 });
