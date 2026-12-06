@@ -4,6 +4,8 @@ A colourful, simple shopping list that keeps your items organised by category â€
 
 Built with [Angular](https://angular.dev) 22. Everything runs in the browser and your list is saved locally, so no account or server is needed.
 
+**Try it:** https://nordiskpalm.github.io/shopping-list/ (always the latest release).
+
 ## Features
 
 ### Items
