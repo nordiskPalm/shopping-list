@@ -59,16 +59,20 @@ Rules:
 - Only commit, push, open PRs or create releases when the user asks. End commit messages with the Co-Authored-By line.
 
 ### Releasing a new version
+Releases are created **automatically** by `.github/workflows/release.yml` when a PR is merged into `production`. The version in `package.json` decides the release tag.
 1. On a branch from `main` (e.g. `fix/version-X.Y.Z`), bump the version: `npm version X.Y.Z --no-git-tag-version` → PR into `main` → merge. Use semantic versioning: patch for fixes, minor for new features, major for breaking changes.
-2. Open a PR from `main` into `production` titled "Release vX.Y.Z", listing the included PRs. Merge once CI passes.
-3. Pull `production`, tag the merge commit and create the GitHub release from it: `gh release create vX.Y.Z --target production --title "vX.Y.Z – Shopping List" --notes …`, attaching a zip of `dist/shopping-list/browser` built from that commit.
+2. Open a PR from `main` into `production` titled "Release vX.Y.Z", listing the included PRs. CI fails on this PR if `vX.Y.Z` is already released (version not bumped). Merge with a **merge commit** – never squash or rebase into `production`, or `main` and `production` diverge.
+3. Automatic: on the push to `production`, the Release workflow tests, builds, zips `dist/shopping-list/browser` as `shopping-list-vX.Y.Z.zip`, creates tag `vX.Y.Z` on the merge commit and publishes the GitHub release with notes generated from the merged PRs. Check the Actions tab / Releases page; if it failed, fix the cause and re-run it via "Run workflow" (`workflow_dispatch`). If the tag already exists, the workflow does nothing.
+   - At the same time the Deploy workflow (`.github/workflows/deploy.yml`) publishes the new version to GitHub Pages: https://nordiskpalm.github.io/shopping-list/
+   - Manual fallback only if Actions is unavailable: `gh release create vX.Y.Z <zip> --target production --title "vX.Y.Z – Shopping List" --generate-notes`.
 
 ### Hotfixes (urgent fix for the released version)
-1. Create `fix/…` from an up-to-date `production`; PR into `production`; merge once CI passes.
-2. Release it as a patch version (tag + GitHub release on `production`).
-3. Open a PR from `production` into `main` so the fix isn't lost in the next release.
+1. Create `fix/…` from an up-to-date `production`, make the fix **and bump the patch version** in the same branch (CI requires a new version for PRs into `production`); PR into `production`; merge once CI passes – the patch release is created automatically.
+2. Open a PR from `production` into `main` so the fix isn't lost in the next release.
 
 ### Setup notes
 - `gh` is installed and authenticated; `gh auth setup-git` has been run, so `git push` works over HTTPS.
-- CI: `.github/workflows/ci.yml` (job `test-and-build`: `npm ci`, tests, build on Node 24) runs on PRs and pushes to `main` and `production`.
+- CI: `.github/workflows/ci.yml` (job `test-and-build`: `npm ci`, tests, build on Node 24) runs on PRs and pushes to `main` and `production`; for PRs into `production` it also checks that the version was bumped.
+- Release: `.github/workflows/release.yml` runs on every push to `production` (and manually); creates the release if tag `v<package.json version>` doesn't exist yet.
+- Hosting: GitHub Pages, source "GitHub Actions". `.github/workflows/deploy.yml` runs on every push to `production` (and manually), tests, builds with `--base-href /shopping-list/` (the app lives in a subfolder of the user site; `src/index.html` keeps `<base href="/">` for local dev) and deploys. The `github-pages` environment only allows the `production` branch to deploy. The root https://nordiskpalm.github.io/ belongs to the separate `nordiskPalm.github.io` repo — don't touch it.
 - The repo is public. This repo's git `user.email` is the GitHub no-reply address — keep it that way so personal email addresses never appear in commits.

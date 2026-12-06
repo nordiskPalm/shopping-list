@@ -26,6 +26,19 @@ jobs:
       - name: Check out the code
         uses: actions/checkout@v5
 
+      # A PR into production creates a release when merged (see release.yml),
+      # so it must contain a new version number that hasn't been released yet.
+      - name: Check that the version was bumped (PRs into production only)
+        if: github.event_name == 'pull_request' && github.base_ref == 'production'
+        run: |
+          git fetch --tags --quiet origin
+          tag="v$(node -p "require('./package.json').version")"
+          if git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
+            echo "::error::$tag has already been released. Bump the version on main (npm version X.Y.Z --no-git-tag-version) before merging into production."
+            exit 1
+          fi
+          echo "OK: $tag is a new version."
+
       - name: Set up Node.js
         uses: actions/setup-node@v5
         with:
