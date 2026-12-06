@@ -1,0 +1,70 @@
+# Publishes the app on GitHub Pages every time production changes, at
+# https://nordiskpalm.github.io/shopping-list/
+# It tests and builds the app, then hands the built files to GitHub Pages.
+# Only the production branch may deploy (set on the "github-pages" environment
+# under Settings → Environments).
+name: Deploy
+
+on:
+  push:
+    branches: [production]
+  # Adds a "Run workflow" button on the Actions tab, e.g. to retry a failed deploy.
+  workflow_dispatch:
+
+# The minimum permissions a GitHub Pages deploy needs.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never run two deploys at the same time, and never cancel one halfway.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npx ng test --watch=false
+
+      # The site lives in the /shopping-list/ folder of nordiskpalm.github.io,
+      # so the app must load its files from there instead of from "/".
+      - name: Build for production
+        run: npm run build -- --base-href /shopping-list/
+
+      - name: Set up GitHub Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload the built app
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/shopping-list/browser
+
+  deploy:
+    name: deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
